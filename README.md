@@ -27,6 +27,7 @@ A [CounterStrikeSharp](https://github.com/roflmuffin/counterstrikesharp) plugin 
 - Uses [SharpTimer/SharpTimer](https://github.com/SharpTimer/SharpTimer)'s `SharpTimerAPI` (`sharptimer:manager`).
 - Controlled by `mh_sharptimer_guard` (default `1`). Set it to `0` to allow checkpoint teleports without touching SharpTimer or requiring its API. Disabling it also releases any temporary timer blocks created by MovementHud; cancelled runs remain cancelled.
 - Before `tp`, `tp1`, or `tp2` teleports a player, timing is disabled through the API and checked again. This cancels main and bonus runs so the checkpoint-assisted run cannot finish, enter rankings, or be saved to the database. All supported chat prefixes and console commands use the same check.
+- When a compatible SharpTimer API reports Safe Mode enabled, `tp`, `tp1`, and `tp2` are blocked. Saving checkpoints with `cp` remains available.
 - Saving a checkpoint with `cp` or requesting a nonexistent checkpoint does not affect timing. Already-disabled timing stays disabled.
 - If the API is unavailable or SharpTimer ignores the toggle during command cooldown/replay, the teleport is cancelled. Retry after the cooldown ends.
 - Returning to a main or bonus start zone automatically restores timing; leaving it starts a fresh run without `!r`. Teleporting straight to a finish still cannot save a result. Manually disabled timing stays disabled.
