@@ -60,20 +60,18 @@ jobs:
             fi
           fi
 
-          notes_file="$RUNNER_TEMP/movementhud-release-notes.md"
-          cat > "$notes_file" <<'EOF'
-          - Block `tp`, `tp1`, and `tp2` when SharpTimer Safe Mode is enabled, including when `mh_sharptimer_guard` is disabled.
-          - Cancel checkpoint teleports if the loaded SharpTimer manager cannot report its Safe Mode state.
-          - Keep checkpoint saving available while Safe Mode is enabled.
-
-          Install `MovementHud.dll` in `game/csgo/addons/counterstrikesharp/plugins/MovementHud/`. Use the shared `SharpTimerAPI.dll` supplied with the updated SharpTimer plugin.
-
-          Regression checks and the Release build passed in GitHub Actions.
-          EOF
-
+          notes_file=".github/release-notes/$VERSION.md"
           if gh release view "$VERSION" > /dev/null 2>&1; then
-            gh release edit "$VERSION" --title "MovementHud $VERSION" --notes-file "$notes_file" --latest
+            if [[ -f "$notes_file" ]]; then
+              gh release edit "$VERSION" --title "MovementHud $VERSION" --notes-file "$notes_file" --latest
+            else
+              gh release edit "$VERSION" --title "MovementHud $VERSION" --latest
+            fi
           else
-            gh release create "$VERSION" --target "$GITHUB_SHA" --title "MovementHud $VERSION" --notes-file "$notes_file" --latest
+            if [[ -f "$notes_file" ]]; then
+              gh release create "$VERSION" --target "$GITHUB_SHA" --title "MovementHud $VERSION" --notes-file "$notes_file" --latest
+            else
+              gh release create "$VERSION" --target "$GITHUB_SHA" --title "MovementHud $VERSION" --generate-notes --latest
+            fi
           fi
           gh release upload "$VERSION" bin/Release/net8.0/publish/MovementHud.dll --clobber
