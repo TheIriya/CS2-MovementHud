@@ -499,6 +499,7 @@ public sealed partial class MovementHudPlugin : BasePlugin
                 : "\x02[检查点] 此检查点是在站立时保存的，请站起来后再读点。");
             return;
         }
+
         var safeModeStatus = GetSharpTimerSafeModeStatus(player);
         if (safeModeStatus == SharpTimerSafeModeStatus.Enabled)
         {
