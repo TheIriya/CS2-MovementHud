@@ -1,3 +1,4 @@
+using System.Reflection;
 using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
 using Microsoft.Extensions.Logging;
@@ -5,9 +6,52 @@ using SharpTimerAPI;
 
 namespace MovementHud;
 
+internal enum SharpTimerSafeModeStatus
+{
+    Unavailable,
+    Disabled,
+    Enabled,
+    Error
+}
+
 public sealed partial class MovementHudPlugin
 {
     private readonly Dictionary<int, (nint Player, SharpTimerStartZoneRecovery Recovery)> _timerRecoveries = new();
+
+    internal static SharpTimerSafeModeStatus ReadSharpTimerSafeMode(
+        ISharpTimerManager manager, CCSPlayerController player)
+    {
+        var method = manager.GetType()
+            .GetMethods(BindingFlags.Instance | BindingFlags.Public)
+            .FirstOrDefault(candidate => candidate.Name == "IsSafeModeEnabled" &&
+                candidate.GetParameters().Length == 1);
+        if (method is null)
+            return SharpTimerSafeModeStatus.Error;
+
+        return method.Invoke(manager, [player]) is bool enabled
+            ? enabled ? SharpTimerSafeModeStatus.Enabled : SharpTimerSafeModeStatus.Disabled
+            : SharpTimerSafeModeStatus.Error;
+    }
+
+    private SharpTimerSafeModeStatus GetSharpTimerSafeModeStatus(CCSPlayerController player)
+    {
+        try
+        {
+            var manager = ISharpTimerManager.Capability.Get();
+            if (manager is null)
+                return SharpTimerSafeModeStatus.Unavailable;
+
+            var status = ReadSharpTimerSafeMode(manager, player);
+            if (status == SharpTimerSafeModeStatus.Error)
+                Logger.LogError("SharpTimer API 缺少有效的安全模式查询，已取消玩家 {SteamID} 的读点。", player.SteamID);
+            return status;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "无法读取玩家 {SteamID} 的 SharpTimer 安全模式状态。", player.SteamID);
+            return SharpTimerSafeModeStatus.Error;
+        }
+    }
 
     private void OnSharpTimerGuardChanged(object? sender, bool enabled)
     {

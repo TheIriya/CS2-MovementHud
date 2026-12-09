@@ -11,6 +11,15 @@ void Check(bool condition, string message)
     checks++;
 }
 
+var safeModeManager = new FakeTimerManager { SafeMode = true };
+Check(MovementHudPlugin.ReadSharpTimerSafeMode(safeModeManager, player) == SharpTimerSafeModeStatus.Enabled,
+    "Safe mode exposed through the SharpTimer API must be detected.");
+safeModeManager.SafeMode = false;
+Check(MovementHudPlugin.ReadSharpTimerSafeMode(safeModeManager, player) == SharpTimerSafeModeStatus.Disabled,
+    "Disabled safe mode must allow checkpoint teleports.");
+Check(MovementHudPlugin.ReadSharpTimerSafeMode(new LegacyFakeTimerManager(), player) == SharpTimerSafeModeStatus.Error,
+    "A loaded but outdated SharpTimer API must fail closed for checkpoint teleports.");
+
 foreach (var bonus in new[] { false, true })
 {
     var manager = new FakeTimerManager { MainRunning = !bonus, BonusRunning = bonus, Recording = true };
@@ -53,7 +62,7 @@ Console.WriteLine($"PASS: {checks} checks (SharpTimer cancellation/recovery, API
 
 sealed class FakeTimerManager : ISharpTimerManager
 {
-    public bool Enabled = true, MainRunning, BonusRunning, Recording, IgnoreToggle;
+    public bool Enabled = true, MainRunning, BonusRunning, Recording, IgnoreToggle, SafeMode;
     public string? FailAt;
     public int Toggles, Restarts, Reads, DatabaseWrites, RankingUpdates;
     public CCSPlayerController? LastPlayer;
@@ -65,6 +74,8 @@ sealed class FakeTimerManager : ISharpTimerManager
         if (FailAt == "read" || (FailAt == "verify" && Reads > 1)) throw new InvalidOperationException("API unavailable.");
         return Enabled;
     }
+
+    public bool IsSafeModeEnabled(CCSPlayerController player) => SafeMode;
 
     public void ToggleTimer(CCSPlayerController player)
     {
@@ -86,4 +97,13 @@ sealed class FakeTimerManager : ISharpTimerManager
     public void RestartTimer(CCSPlayerController player) => Restarts++;
     public void BlockTimerCmd(CCSPlayerController player, bool block) => throw new NotSupportedException();
     public void BlockRespawnCmd(CCSPlayerController player, bool block) => throw new NotSupportedException();
+}
+
+sealed class LegacyFakeTimerManager : ISharpTimerManager
+{
+    public void RestartTimer(CCSPlayerController player) { }
+    public bool IsTimerOn(CCSPlayerController player) => false;
+    public void ToggleTimer(CCSPlayerController player) { }
+    public void BlockTimerCmd(CCSPlayerController player, bool block) { }
+    public void BlockRespawnCmd(CCSPlayerController player, bool block) { }
 }

@@ -68,7 +68,7 @@ public sealed partial class MovementHudPlugin : BasePlugin
     private string HiddenLegsPath => Path.Combine(ModuleDirectory, "movementhud-hidelegs.json");
 
     public override string ModuleName => "Movement HUD and Checkpoint";
-    public override string ModuleVersion => "1.6.4";
+    public override string ModuleVersion => "1.6.6";
     public override string ModuleAuthor => "TheIriya";
     public override string ModuleDescription => "Speed, key press HUD, and checkpoint plugin";
 
@@ -499,8 +499,20 @@ public sealed partial class MovementHudPlugin : BasePlugin
                 : "\x02[检查点] 此检查点是在站立时保存的，请站起来后再读点。");
             return;
         }
+        var safeModeStatus = GetSharpTimerSafeModeStatus(player);
+        if (safeModeStatus == SharpTimerSafeModeStatus.Enabled)
+        {
+            ReportCheckpointError(player, "\x02[检查点] SharpTimer 安全模式已开启，无法使用检查点读点。");
+            return;
+        }
+        if (safeModeStatus == SharpTimerSafeModeStatus.Error)
+        {
+            ReportCheckpointError(player, "\x02[检查点] 无法确认 SharpTimer 安全模式状态，已取消读点。");
+            return;
+        }
+
         var timerStopped = false;
-        // Keep the API call behind the switch so disabled servers need no SharpTimer API.
+        // Timer cancellation is optional; the safe-mode restriction always applies.
         if (EnableSharpTimerGuard.Value && !PrepareSharpTimerForTeleport(player, out timerStopped))
         {
             PlayCheckpointSound(player, CheckpointErrorSound.Value);
